@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.env
+olist.db
+.env
+olist.db

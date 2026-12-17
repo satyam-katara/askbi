@@ -1,0 +1,4 @@
+# Core copilot, database build and evaluation use only the Python standard library.
+streamlit>=1.30
+# Optional, only for SQL Server backend (DB_BACKEND=sqlserver):
+# pyodbc>=5.0

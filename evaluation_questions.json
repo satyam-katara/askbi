@@ -1,0 +1,182 @@
+[
+  {
+    "id": 1,
+    "question": "How many orders are there in total?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT COUNT(*) AS total_orders FROM orders"
+  },
+  {
+    "id": 2,
+    "question": "How many orders were delivered?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT COUNT(*) AS delivered_orders FROM orders WHERE order_status='delivered'"
+  },
+  {
+    "id": 3,
+    "question": "What is the total revenue from delivered orders?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT ROUND(SUM(p.payment_value),2) AS revenue FROM payments p JOIN orders o ON o.order_id=p.order_id WHERE o.order_status='delivered'"
+  },
+  {
+    "id": 4,
+    "question": "What is the average order value for delivered orders?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT ROUND(SUM(p.payment_value)/COUNT(DISTINCT o.order_id),2) AS aov FROM payments p JOIN orders o ON o.order_id=p.order_id WHERE o.order_status='delivered'"
+  },
+  {
+    "id": 5,
+    "question": "Show the number of orders by order status.",
+    "difficulty": "easy",
+    "expected_sql": "SELECT order_status, COUNT(*) AS orders FROM orders GROUP BY order_status ORDER BY orders DESC"
+  },
+  {
+    "id": 6,
+    "question": "What are the top 5 customer states by number of orders?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT c.customer_state, COUNT(*) AS orders FROM orders o JOIN customers c ON c.customer_id=o.customer_id GROUP BY c.customer_state ORDER BY orders DESC LIMIT 5"
+  },
+  {
+    "id": 7,
+    "question": "What are the top 5 customer states by revenue from delivered orders?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT c.customer_state, ROUND(SUM(p.payment_value),2) AS revenue FROM payments p JOIN orders o ON o.order_id=p.order_id JOIN customers c ON c.customer_id=o.customer_id WHERE o.order_status='delivered' GROUP BY c.customer_state ORDER BY revenue DESC LIMIT 5"
+  },
+  {
+    "id": 8,
+    "question": "How many orders were placed in 2017?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT COUNT(*) AS orders_2017 FROM orders WHERE order_purchase_timestamp >= '2017-01-01' AND order_purchase_timestamp < '2018-01-01'"
+  },
+  {
+    "id": 9,
+    "question": "Show orders per month in 2017.",
+    "difficulty": "medium",
+    "expected_sql": "SELECT strftime('%Y-%m', order_purchase_timestamp) AS month, COUNT(*) AS orders FROM orders WHERE order_purchase_timestamp >= '2017-01-01' AND order_purchase_timestamp < '2018-01-01' GROUP BY month ORDER BY month"
+  },
+  {
+    "id": 10,
+    "question": "Show monthly revenue from delivered orders in 2018.",
+    "difficulty": "medium",
+    "expected_sql": "SELECT strftime('%Y-%m', o.order_purchase_timestamp) AS month, ROUND(SUM(p.payment_value),2) AS revenue FROM payments p JOIN orders o ON o.order_id=p.order_id WHERE o.order_status='delivered' AND o.order_purchase_timestamp >= '2018-01-01' AND o.order_purchase_timestamp < '2019-01-01' GROUP BY month ORDER BY month"
+  },
+  {
+    "id": 11,
+    "question": "What are the top 10 product categories by items sold? Use English category names.",
+    "difficulty": "medium",
+    "expected_sql": "SELECT t.product_category_name_english AS category, COUNT(*) AS items_sold FROM order_items i JOIN products pr ON pr.product_id=i.product_id JOIN category_translation t ON t.product_category_name=pr.product_category_name GROUP BY category ORDER BY items_sold DESC LIMIT 10"
+  },
+  {
+    "id": 12,
+    "question": "Which product category generated the most item revenue? Use English category names.",
+    "difficulty": "medium",
+    "expected_sql": "SELECT t.product_category_name_english AS category, ROUND(SUM(i.price),2) AS item_revenue FROM order_items i JOIN products pr ON pr.product_id=i.product_id JOIN category_translation t ON t.product_category_name=pr.product_category_name GROUP BY category ORDER BY item_revenue DESC LIMIT 1"
+  },
+  {
+    "id": 13,
+    "question": "What is the average review score?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT ROUND(AVG(review_score),2) AS avg_review_score FROM reviews"
+  },
+  {
+    "id": 14,
+    "question": "Show the distribution of review scores.",
+    "difficulty": "easy",
+    "expected_sql": "SELECT review_score, COUNT(*) AS reviews FROM reviews GROUP BY review_score ORDER BY review_score"
+  },
+  {
+    "id": 15,
+    "question": "What percentage of reviews are 5-star?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT ROUND(100.0*SUM(CASE WHEN review_score=5 THEN 1 ELSE 0 END)/COUNT(*),2) AS pct_5_star FROM reviews"
+  },
+  {
+    "id": 16,
+    "question": "How many payments were made by each payment type?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT payment_type, COUNT(*) AS payments FROM payments GROUP BY payment_type ORDER BY payments DESC"
+  },
+  {
+    "id": 17,
+    "question": "What is the average number of installments for credit card payments?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT ROUND(AVG(payment_installments),2) AS avg_installments FROM payments WHERE payment_type='credit_card'"
+  },
+  {
+    "id": 18,
+    "question": "What percentage of delivered orders arrived on time?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT ROUND(100.0*SUM(CASE WHEN order_delivered_customer_date <= order_estimated_delivery_date THEN 1 ELSE 0 END)/COUNT(*),2) AS on_time_pct FROM orders WHERE order_status='delivered' AND order_delivered_customer_date IS NOT NULL"
+  },
+  {
+    "id": 19,
+    "question": "How many delivered orders were late?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT COUNT(*) AS late_orders FROM orders WHERE order_status='delivered' AND order_delivered_customer_date > order_estimated_delivery_date"
+  },
+  {
+    "id": 20,
+    "question": "What is the average delivery time in days for delivered orders?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT ROUND(AVG(julianday(order_delivered_customer_date)-julianday(order_purchase_timestamp)),2) AS avg_delivery_days FROM orders WHERE order_status='delivered' AND order_delivered_customer_date IS NOT NULL"
+  },
+  {
+    "id": 21,
+    "question": "How many repeat customers are there? A repeat customer placed more than one order.",
+    "difficulty": "hard",
+    "expected_sql": "SELECT COUNT(*) AS repeat_customers FROM (SELECT c.customer_unique_id FROM orders o JOIN customers c ON c.customer_id=o.customer_id GROUP BY c.customer_unique_id HAVING COUNT(*)>1)"
+  },
+  {
+    "id": 22,
+    "question": "What percentage of customers are repeat customers?",
+    "difficulty": "hard",
+    "expected_sql": "SELECT ROUND(100.0*(SELECT COUNT(*) FROM (SELECT c.customer_unique_id FROM orders o JOIN customers c ON c.customer_id=o.customer_id GROUP BY c.customer_unique_id HAVING COUNT(*)>1))/(SELECT COUNT(DISTINCT customer_unique_id) FROM customers),2) AS repeat_customer_pct"
+  },
+  {
+    "id": 23,
+    "question": "What are the top 5 customer cities by number of orders?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT c.customer_city, COUNT(*) AS orders FROM orders o JOIN customers c ON c.customer_id=o.customer_id GROUP BY c.customer_city ORDER BY orders DESC LIMIT 5"
+  },
+  {
+    "id": 24,
+    "question": "What is the cancellation rate as a percentage of all orders?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT ROUND(100.0*SUM(CASE WHEN order_status='canceled' THEN 1 ELSE 0 END)/COUNT(*),2) AS cancellation_rate_pct FROM orders"
+  },
+  {
+    "id": 25,
+    "question": "What is the average number of items per order?",
+    "difficulty": "medium",
+    "expected_sql": "SELECT ROUND(1.0*COUNT(*)/COUNT(DISTINCT order_id),2) AS avg_items_per_order FROM order_items"
+  },
+  {
+    "id": 26,
+    "question": "What is the average freight value per item?",
+    "difficulty": "easy",
+    "expected_sql": "SELECT ROUND(AVG(freight_value),2) AS avg_freight FROM order_items"
+  },
+  {
+    "id": 27,
+    "question": "Which states have an average review score below 4?",
+    "difficulty": "hard",
+    "expected_sql": "SELECT c.customer_state, ROUND(AVG(r.review_score),2) AS avg_score FROM reviews r JOIN orders o ON o.order_id=r.order_id JOIN customers c ON c.customer_id=o.customer_id GROUP BY c.customer_state HAVING AVG(r.review_score)<4 ORDER BY avg_score"
+  },
+  {
+    "id": 28,
+    "question": "What was the revenue in the first quarter of 2018?",
+    "difficulty": "hard",
+    "expected_sql": "SELECT ROUND(SUM(p.payment_value),2) AS revenue_q1_2018 FROM payments p JOIN orders o ON o.order_id=p.order_id WHERE o.order_status='delivered' AND o.order_purchase_timestamp >= '2018-01-01' AND o.order_purchase_timestamp < '2018-04-01'"
+  },
+  {
+    "id": 29,
+    "question": "Show month-over-month revenue growth percentage in 2018.",
+    "difficulty": "hard",
+    "expected_sql": "WITH m AS (SELECT strftime('%Y-%m', o.order_purchase_timestamp) AS month, SUM(p.payment_value) AS revenue FROM payments p JOIN orders o ON o.order_id=p.order_id WHERE o.order_status='delivered' AND o.order_purchase_timestamp >= '2018-01-01' AND o.order_purchase_timestamp < '2019-01-01' GROUP BY month) SELECT month, ROUND(revenue,2) AS revenue, ROUND(100.0*(revenue-LAG(revenue) OVER (ORDER BY month))/LAG(revenue) OVER (ORDER BY month),2) AS mom_growth_pct FROM m ORDER BY month"
+  },
+  {
+    "id": 30,
+    "question": "How many customers spent more than the average customer spend and gave a 1-star review?",
+    "difficulty": "hard",
+    "expected_sql": "WITH spend AS (SELECT c.customer_unique_id, SUM(p.payment_value) AS total_spend FROM payments p JOIN orders o ON o.order_id=p.order_id JOIN customers c ON c.customer_id=o.customer_id WHERE o.order_status='delivered' GROUP BY c.customer_unique_id), one_star AS (SELECT DISTINCT c.customer_unique_id FROM reviews r JOIN orders o ON o.order_id=r.order_id JOIN customers c ON c.customer_id=o.customer_id WHERE r.review_score=1) SELECT COUNT(*) AS customers FROM spend s JOIN one_star x ON x.customer_unique_id=s.customer_unique_id WHERE s.total_spend > (SELECT AVG(total_spend) FROM spend)"
+  }
+]

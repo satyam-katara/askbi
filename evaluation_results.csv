@@ -1,0 +1,182 @@
+id,question,difficulty,mode,generated_sql,expected,got,result,failure_reason
+1,How many orders are there in total?,easy,gemini,SELECT COUNT(*) FROM orders,"(99441,)","(99441,)",PASS,
+2,How many orders were delivered?,easy,gemini,SELECT COUNT(DISTINCT o.order_id) FROM orders o WHERE o.order_status = 'delivered',"(96478,)","(96478,)",PASS,
+3,What is the total revenue from delivered orders?,easy,gemini,"SELECT ROUND(SUM(p.payment_value), 2) AS total_revenue
+FROM orders o
+JOIN payments p ON o.order_id = p.order_id
+WHERE o.order_status = 'delivered'","(15422461.77,)","(15422461.77,)",PASS,
+4,What is the average order value for delivered orders?,easy,gemini,"SELECT ROUND(SUM(p.payment_value) / COUNT(DISTINCT o.order_id), 2) AS average_order_value
+FROM orders o
+JOIN payments p ON o.order_id = p.order_id
+WHERE o.order_status = 'delivered'","(159.86,)","(159.86,)",PASS,
+5,Show the number of orders by order status.,easy,gemini,"SELECT 
+    order_status, 
+    COUNT(*) AS order_count 
+FROM orders 
+GROUP BY order_status 
+ORDER BY order_count DESC","('delivered', 96478); ('shipped', 1107); ('canceled', 625) ...","('delivered', 96478); ('shipped', 1107); ('canceled', 625) ...",PASS,
+6,What are the top 5 customer states by number of orders?,easy,gemini,"SELECT 
+    c.customer_state,
+    COUNT(o.order_id) AS order_count
+FROM orders o
+JOIN customers c ON o.customer_id = c.customer_id
+GROUP BY c.customer_state
+ORDER BY order_count DESC
+LIMIT 5","('SP', 41746); ('RJ', 12852); ('MG', 11635) ...","('SP', 41746); ('RJ', 12852); ('MG', 11635) ...",PASS,
+7,What are the top 5 customer states by revenue from delivered orders?,medium,gemini,"SELECT 
+    c.customer_state,
+    ROUND(SUM(p.payment_value), 2) AS revenue
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN payments p ON o.order_id = p.order_id
+WHERE o.order_status = 'delivered'
+GROUP BY c.customer_state
+ORDER BY revenue DESC
+LIMIT 5","('SP', 5770266.19); ('RJ', 2055690.45); ('MG', 1819277.61) ...","('SP', 5770266.19); ('RJ', 2055690.45); ('MG', 1819277.61) ...",PASS,
+8,How many orders were placed in 2017?,easy,gemini,"SELECT COUNT(order_id) AS orders_placed_2017
+FROM orders
+WHERE order_purchase_timestamp LIKE '2017%'","(45101,)","(45101,)",PASS,
+9,Show orders per month in 2017.,medium,gemini,"SELECT 
+    strftime('%Y-%m', order_purchase_timestamp) AS month,
+    COUNT(order_id) AS orders_count
+FROM orders
+WHERE strftime('%Y', order_purchase_timestamp) = '2017'
+GROUP BY month
+ORDER BY month","('2017-01', 800); ('2017-02', 1780); ('2017-03', 2682) ...","('2017-01', 800); ('2017-02', 1780); ('2017-03', 2682) ...",PASS,
+10,Show monthly revenue from delivered orders in 2018.,medium,gemini,"SELECT 
+    strftime('%Y-%m', o.order_purchase_timestamp) AS month,
+    ROUND(SUM(p.payment_value), 2) AS revenue
+FROM orders o
+JOIN payments p ON o.order_id = p.order_id
+WHERE o.order_status = 'delivered'
+  AND strftime('%Y', o.order_purchase_timestamp) = '2018'
+GROUP BY month
+ORDER BY month ASC","('2018-01', 1078606.86); ('2018-02', 966510.88); ('2018-03', 1120678.0) ...","('2018-01', 1078606.86); ('2018-02', 966510.88); ('2018-03', 1120678.0) ...",PASS,
+11,What are the top 10 product categories by items sold? Use English category names.,medium,,,"('bed_bath_table', 11115); ('health_beauty', 9670); ('sports_leisure', 8641) ...",,FAIL,OperationalError: no such table: category_
+12,Which product category generated the most item revenue? Use English category names.,medium,gemini,"SELECT 
+    COALESCE(t.product_category_name_english, p.product_category_name) AS category_name,
+    ROUND(SUM(oi.price), 2) AS total_item_revenue
+FROM order_items oi
+JOIN products p ON oi.product_id = p.product_id
+LEFT JOIN category_translation t ON p.product_category_name = t.product_category_name
+WHERE p.product_category_name IS NOT NULL
+GROUP BY category_name
+ORDER BY total_item_revenue DESC
+LIMIT 1","('health_beauty', 1258681.34)","('health_beauty', 1258681.34)",PASS,
+13,What is the average review score?,easy,gemini,"SELECT ROUND(AVG(review_score), 2) FROM reviews","(4.09,)","(4.09,)",PASS,
+14,Show the distribution of review scores.,easy,gemini,"SELECT 
+    review_score, 
+    COUNT(*) AS review_count,
+    ROUND(COUNT(*) * 100.0 / (SELECT COUNT(*) FROM reviews), 2) AS percentage
+FROM reviews
+GROUP BY review_score
+ORDER BY review_score DESC","(1, 11424); (2, 3151); (3, 8179) ...","(5, 57328, 57.78); (4, 19142, 19.29); (3, 8179, 8.24) ...",FAIL,"Result mismatch: expected 5 row(s), got 5 row(s) with different values."
+15,What percentage of reviews are 5-star?,medium,gemini,"SELECT ROUND(
+    SUM(CASE WHEN review_score = 5 THEN 1 ELSE 0 END) * 100.0 / COUNT(*),
+    2
+) AS five_star_percentage
+FROM reviews","(57.78,)","(57.78,)",PASS,
+16,How many payments were made by each payment type?,easy,gemini,"SELECT 
+    payment_type,
+    COUNT(*) AS payment_count
+FROM payments
+GROUP BY payment_type
+ORDER BY payment_count DESC","('credit_card', 76795); ('boleto', 19784); ('voucher', 5775) ...","('credit_card', 76795); ('boleto', 19784); ('voucher', 5775) ...",PASS,
+17,What is the average number of installments for credit card payments?,easy,gemini,"SELECT ROUND(AVG(payment_installments), 2) FROM payments WHERE payment_type = 'credit_card'","(3.51,)","(3.51,)",PASS,
+18,What percentage of delivered orders arrived on time?,medium,gemini,"SELECT 
+    ROUND(
+        SUM(CASE WHEN o.order_delivered_customer_date <= o.order_estimated_delivery_date THEN 1 ELSE 0 END) * 100.0 / COUNT(*), 
+        2
+    ) AS on_time_percentage
+FROM orders o
+WHERE o.order_status = 'delivered' 
+  AND o.order_delivered_customer_date IS NOT NULL","(91.89,)","(91.89,)",PASS,
+19,How many delivered orders were late?,medium,gemini,"SELECT 
+  COUNT(DISTINCT o.order_id) AS late_delivered_orders
+FROM orders o
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+  AND o.order_estimated_delivery_date IS NOT NULL
+  AND o.order_delivered_customer_date > o.order_estimated_delivery_date","(7826,)","(7826,)",PASS,
+20,What is the average delivery time in days for delivered orders?,medium,gemini,"SELECT ROUND(AVG(JULIANDAY(o.order_delivered_customer_date) - JULIANDAY(o.order_purchase_timestamp)), 2) AS avg_delivery_time_days
+FROM orders o
+WHERE o.order_status = 'delivered'
+  AND o.order_delivered_customer_date IS NOT NULL
+  AND o.order_purchase_timestamp IS NOT NULL","(12.56,)","(12.56,)",PASS,
+21,How many repeat customers are there? A repeat customer placed more than one order.,hard,gemini,"SELECT COUNT(*) 
+FROM (
+    SELECT c.customer_unique_id 
+    FROM orders o 
+    JOIN customers c ON o.customer_id = c.customer_id 
+    GROUP BY c.customer_unique_id 
+    HAVING COUNT(o.order_id) > 1
+)","(2997,)","(2997,)",PASS,
+22,What percentage of customers are repeat customers?,hard,gemini,"SELECT ROUND(
+    CAST(SUM(CASE WHEN order_counts.order_count > 1 THEN 1 ELSE 0 END) AS REAL) / COUNT(*) * 100, 
+    2
+) AS repeat_customer_percentage
+FROM (
+    SELECT c.customer_unique_id, COUNT(o.order_id) AS order_count
+    FROM customers c
+    JOIN orders o ON c.customer_id = o.customer_id
+    GROUP BY c.customer_unique_id
+) AS order_counts","(3.12,)","(3.12,)",PASS,
+23,What are the top 5 customer cities by number of orders?,easy,gemini,"SELECT 
+    c.customer_city,
+    COUNT(o.order_id) AS order_count
+FROM orders o
+JOIN customers c ON o.customer_id = c.customer_id
+GROUP BY c.customer_city
+ORDER BY order_count DESC
+LIMIT 5","('sao paulo', 15540); ('rio de janeiro', 6882); ('belo horizonte', 2773) ...","('sao paulo', 15540); ('rio de janeiro', 6882); ('belo horizonte', 2773) ...",PASS,
+24,What is the cancellation rate as a percentage of all orders?,medium,gemini,"SELECT ROUND(
+    CAST(SUM(CASE WHEN order_status = 'canceled' THEN 1 ELSE 0 END) AS REAL) * 100 / COUNT(*),
+    2
+) AS cancellation_rate_pct
+FROM orders","(0.63,)","(0.63,)",PASS,
+25,What is the average number of items per order?,medium,gemini,"SELECT ROUND(CAST(COUNT(*) AS REAL) / COUNT(DISTINCT order_id), 2) FROM order_items","(1.14,)","(1.14,)",PASS,
+26,What is the average freight value per item?,easy,gemini,"SELECT ROUND(AVG(freight_value), 2) FROM order_items","(20.03,)","(20.03,)",PASS,
+27,Which states have an average review score below 4?,hard,gemini,"SELECT 
+    c.customer_state,
+    ROUND(AVG(r.review_score), 2) AS avg_review_score
+FROM customers c
+JOIN orders o ON c.customer_id = o.customer_id
+JOIN reviews r ON o.order_id = r.order_id
+GROUP BY c.customer_state
+HAVING AVG(r.review_score) < 4.0
+ORDER BY avg_review_score ASC","('RR', 3.61); ('AL', 3.75); ('MA', 3.76) ...","('RR', 3.61); ('AL', 3.75); ('MA', 3.76) ...",PASS,
+28,What was the revenue in the first quarter of 2018?,hard,gemini,"SELECT ROUND(SUM(p.payment_value), 2) AS revenue
+FROM orders o
+JOIN payments p ON o.order_id = p.order_id
+WHERE o.order_status = 'delivered'
+  AND o.order_purchase_timestamp >= '2018-01-01 00:00:00'
+  AND o.order_purchase_timestamp <= '2018-03-31 23:59:59'","(3165795.74,)","(3165795.74,)",PASS,
+29,Show month-over-month revenue growth percentage in 2018.,hard,,,"('2018-01', 1078606.86, None); ('2018-02', 966510.88, -10.39); ('2018-03', 1120678.0, 15.95) ...",,FAIL,OperationalError: incomplete input
+30,How many customers spent more than the average customer spend and gave a 1-star review?,hard,gemini,"WITH customer_spend AS (
+    SELECT 
+        c.customer_unique_id,
+        SUM(p.payment_value) AS total_spend
+    FROM customers c
+    JOIN orders o ON c.customer_id = o.customer_id
+    JOIN payments p ON o.order_id = p.order_id
+    WHERE o.order_status = 'delivered'
+    GROUP BY c.customer_unique_id
+),
+overall_avg AS (
+    SELECT AVG(total_spend) AS avg_spend
+    FROM customer_spend
+),
+customer_reviews AS (
+    SELECT DISTINCT
+        c.customer_unique_id,
+        r.review_score
+    FROM customers c
+    JOIN orders o ON c.customer_id = o.customer_id
+    JOIN reviews r ON o.order_id = r.order_id
+)
+SELECT COUNT(DISTINCT cs.customer_unique_id) AS customer_count
+FROM customer_spend cs
+JOIN customer_reviews cr ON cs.customer_unique_id = cr.customer_unique_id
+CROSS JOIN overall_avg oa
+WHERE cs.total_spend > oa.avg_spend
+  AND cr.review_score = 1","(3435,)","(3435,)",PASS,
