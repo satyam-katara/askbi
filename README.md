@@ -165,6 +165,21 @@ pip install -r requirements.txt
 python -m streamlit run app.py
 ```
 
+**Docker (no setup needed)**
+
+```bash
+docker pull satyamkatara/askbi:latest
+docker run -p 8501:8501 satyamkatara/askbi:latest
+```
+
+Then open http://localhost:8501. Offline mode works without an API key.
+
+For Gemini mode, pass your key:
+
+```bash
+docker run -p 8501:8501 -e GEMINI_API_KEY=your_key satyamkatara/askbi:latest
+```
+
 **Gemini mode (optional):** get a free key from [Google AI Studio](https://aistudio.google.com/apikey) and add it to `.env`:
 
 ```
