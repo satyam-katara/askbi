@@ -1,7 +1,7 @@
 # 💬 AskBI: Ask Your Data in Plain English
 
 <p align="center">
-  <b>A plain-English to SQL assistant for e-commerce analytics, with visible SQL, clear metric rules and safety checks</b>
+  <b>Ask business questions in plain English, get validated read-only SQL and the answer. Gemini LLM + offline fallback, 90% accuracy on 30 evaluation questions.</b>
 </p>
 
 <p align="center">
@@ -24,6 +24,7 @@
 - [Business Snapshot](#-business-snapshot)
 - [Metric Rules](#-metric-rules)
 - [Accuracy Testing](#-accuracy-testing)
+- [QA Testing](#-qa-testing)
 - [Safety](#️-safety)
 - [Dataset](#-dataset)
 - [Tools](#️-tools-and-technologies)
@@ -113,6 +114,10 @@ Each of the 30 questions has hand-written expected SQL in `evaluation_questions.
 | Offline fallback | 28/30 | Q29, Q30 |
 
 Q30 asks about above-average spenders who gave a 1-star review. Gemini answered it correctly; the fallback could not.
+
+## ✅ QA Testing
+
+15 test cases covering the SQL validator, business rules and edge cases: 14 passed, 1 failed. The failure is a one-cent difference in average order value, documented with its root cause in [test-cases.md](test-cases.md).
 
 ## 🛡️ Safety
 
@@ -206,6 +211,7 @@ python tests/test_validator.py
 | `copilot/validator.py` | SELECT-only check |
 | `evaluate.py`, `evaluation_questions.json` | Accuracy test |
 | `tests/test_validator.py` | Validator tests |
+| `test-cases.md` | QA test cases and results |
 
 ## ⚠️ Limitations
 
